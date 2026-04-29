@@ -1,0 +1,1936 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>微信聊天记录分析系统</title>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chartjs-plugin-datalabels@2.0.0"></script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+            background-color: #f5f7fa;
+            color: #333;
+        }
+        
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+            padding: 20px;
+        }
+        
+        header {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 20px;
+            border-radius: 10px;
+            margin-bottom: 20px;
+        }
+        
+        header h1 {
+            font-size: 28px;
+            font-weight: 600;
+        }
+        
+        header p {
+            margin-top: 8px;
+            opacity: 0.9;
+        }
+        
+        .upload-section {
+            background: white;
+            border-radius: 10px;
+            padding: 30px;
+            margin-bottom: 20px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.08);
+        }
+        
+        .upload-area {
+            border: 2px dashed #ddd;
+            border-radius: 10px;
+            padding: 40px;
+            text-align: center;
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+        
+        .upload-area:hover {
+            border-color: #667eea;
+            background: #f8f9ff;
+        }
+        
+        .upload-area.dragover {
+            border-color: #667eea;
+            background: #f0f3ff;
+        }
+        
+        .upload-icon {
+            font-size: 48px;
+            color: #667eea;
+            margin-bottom: 15px;
+        }
+        
+        #fileInput {
+            display: none;
+        }
+        
+        .file-info {
+            margin-top: 15px;
+            padding: 15px;
+            background: #e8f5e9;
+            border-radius: 8px;
+            display: none;
+        }
+        
+        .file-info.show {
+            display: block;
+        }
+        
+        .file-info .success-icon {
+            color: #4caf50;
+            font-size: 20px;
+            margin-right: 8px;
+        }
+        
+        .nav-tabs {
+            display: flex;
+            gap: 5px;
+            margin-bottom: 20px;
+            flex-wrap: wrap;
+        }
+        
+        .nav-tab {
+            padding: 12px 20px;
+            background: white;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            font-size: 14px;
+            font-weight: 500;
+            color: #666;
+            transition: all 0.3s;
+            box-shadow: 0 2px 5px rgba(0,0,0,0.05);
+        }
+        
+        .nav-tab:hover {
+            background: #f0f3ff;
+            color: #667eea;
+        }
+        
+        .nav-tab.active {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+        }
+        
+        .tab-content {
+            display: none;
+        }
+        
+        .tab-content.active {
+            display: block;
+        }
+        
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 20px;
+            margin-bottom: 20px;
+        }
+        
+        .stat-card {
+            background: white;
+            border-radius: 10px;
+            padding: 20px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.08);
+        }
+        
+        .stat-card .label {
+            font-size: 13px;
+            color: #888;
+            margin-bottom: 8px;
+        }
+        
+        .stat-card .value {
+            font-size: 28px;
+            font-weight: 600;
+            color: #333;
+        }
+        
+        .stat-card .trend {
+            font-size: 12px;
+            color: #4caf50;
+            margin-top: 5px;
+        }
+        
+        .chart-container {
+            background: white;
+            border-radius: 10px;
+            padding: 25px;
+            margin-bottom: 20px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.08);
+        }
+        
+        .chart-wrapper {
+            position: relative;
+            width: 100%;
+            min-height: 300px;
+            max-height: 400px;
+        }
+        
+        .chart-wrapper canvas {
+            width: 100% !important;
+            height: 100% !important;
+        }
+        
+        .chart-title {
+            font-size: 16px;
+            font-weight: 600;
+            margin-bottom: 20px;
+            color: #333;
+        }
+        
+        .wordcloud-container {
+            text-align: center;
+        }
+        
+        .wordcloud-container img {
+            max-width: 100%;
+            border-radius: 10px;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.1);
+        }
+        
+        .wordcloud-tabs {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 20px;
+            justify-content: center;
+        }
+        
+        .wordcloud-tab {
+            padding: 10px 20px;
+            border: 2px solid #667eea;
+            background: white;
+            color: #667eea;
+            border-radius: 25px;
+            cursor: pointer;
+            font-size: 14px;
+            transition: all 0.3s;
+        }
+        
+        .wordcloud-tab:hover,
+        .wordcloud-tab.active {
+            background: #667eea;
+            color: white;
+        }
+        
+        .loading {
+            text-align: center;
+            padding: 40px;
+            color: #888;
+        }
+        
+        .loading-spinner {
+            width: 40px;
+            height: 40px;
+            border: 4px solid #f3f3f3;
+            border-top: 4px solid #667eea;
+            border-radius: 50%;
+            animation: spin 1s linear infinite;
+            margin: 0 auto 15px;
+        }
+        
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+        
+        .heatmap-grid {
+            display: grid;
+            gap: 2px;
+            padding: 10px;
+        }
+        
+        .heatmap-cell {
+            width: 35px;
+            height: 35px;
+            border-radius: 4px;
+            cursor: pointer;
+            transition: transform 0.2s;
+            position: relative;
+        }
+        
+        .heatmap-cell:hover {
+            transform: scale(1.1);
+            z-index: 10;
+        }
+        
+        .heatmap-cell:hover::after {
+            content: attr(data-tooltip);
+            position: absolute;
+            bottom: 100%;
+            left: 50%;
+            transform: translateX(-50%);
+            background: #333;
+            color: white;
+            padding: 5px 10px;
+            border-radius: 4px;
+            font-size: 12px;
+            white-space: nowrap;
+            z-index: 20;
+        }
+        
+        .heatmap-row {
+            display: flex;
+            align-items: center;
+            gap: 2px;
+        }
+        
+        .heatmap-label {
+            width: 60px;
+            font-size: 12px;
+            color: #666;
+            text-align: right;
+            padding-right: 10px;
+        }
+        
+        .heatmap-header {
+            display: flex;
+            margin-left: 60px;
+            margin-bottom: 5px;
+        }
+        
+        .heatmap-header-cell {
+            width: 35px;
+            text-align: center;
+            font-size: 11px;
+            color: #888;
+        }
+        
+        .keyword-search {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 20px;
+        }
+        
+        .keyword-search input {
+            flex: 1;
+            padding: 12px 15px;
+            border: 2px solid #ddd;
+            border-radius: 8px;
+            font-size: 14px;
+            transition: border-color 0.3s;
+        }
+        
+        .keyword-search input:focus {
+            outline: none;
+            border-color: #667eea;
+        }
+        
+        .keyword-search button {
+            padding: 12px 25px;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            font-size: 14px;
+            font-weight: 500;
+            transition: opacity 0.3s;
+        }
+        
+        .keyword-search button:hover {
+            opacity: 0.9;
+        }
+        
+        .keyword-results {
+            background: #f8f9fa;
+            border-radius: 8px;
+            padding: 20px;
+            max-height: 400px;
+            overflow-y: auto;
+        }
+        
+        .keyword-match {
+            background: white;
+            border-radius: 8px;
+            padding: 15px;
+            margin-bottom: 10px;
+            border-left: 4px solid #667eea;
+        }
+        
+        .keyword-match.highlighted {
+            background: #fff3e0;
+            border-left-color: #ff9800;
+        }
+        
+        .message-sender {
+            font-size: 12px;
+            color: #888;
+            margin-bottom: 5px;
+        }
+        
+        .message-content {
+            font-size: 14px;
+            line-height: 1.6;
+        }
+        
+        .message-content .highlight {
+            background: #fff176;
+            padding: 2px 4px;
+            border-radius: 3px;
+        }
+        
+        .context-messages {
+            margin-top: 10px;
+            padding-left: 20px;
+            border-left: 2px solid #eee;
+        }
+        
+        .context-messages .keyword-match {
+            border-left: none;
+            margin-bottom: 5px;
+            padding: 10px;
+            opacity: 0.7;
+        }
+        
+        .hot-words-table {
+            width: 100%;
+            border-collapse: collapse;
+        }
+        
+        .hot-words-table th,
+        .hot-words-table td {
+            padding: 12px;
+            text-align: left;
+            border-bottom: 1px solid #eee;
+        }
+        
+        .hot-words-table th {
+            background: #f8f9fa;
+            font-weight: 600;
+            color: #555;
+        }
+        
+        .hot-words-table tr:hover {
+            background: #f8f9fa;
+        }
+        
+        .rank-badge {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            width: 28px;
+            height: 28px;
+            border-radius: 50%;
+            font-size: 12px;
+            font-weight: 600;
+        }
+        
+        .rank-1 { background: linear-gradient(135deg, #ffd700 0%, #ffb347 100%); color: white; }
+        .rank-2 { background: linear-gradient(135deg, #c0c0c0 0%, #a8a8a8 100%); color: white; }
+        .rank-3 { background: linear-gradient(135deg, #cd7f32 0%, #b87333 100%); color: white; }
+        .rank-default { background: #f0f0f0; color: #666; }
+        
+        .progress-bar {
+            height: 8px;
+            background: #eee;
+            border-radius: 4px;
+            overflow: hidden;
+        }
+        
+        .progress-bar-fill {
+            height: 100%;
+            background: linear-gradient(90deg, #667eea 0%, #764ba2 100%);
+            border-radius: 4px;
+            transition: width 0.3s;
+        }
+        
+        .emotion-legend {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 15px;
+            margin-bottom: 20px;
+        }
+        
+        .emotion-legend-item {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+        
+        .emotion-color {
+            width: 20px;
+            height: 20px;
+            border-radius: 4px;
+        }
+        
+        .pie-charts-container {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+            gap: 20px;
+        }
+        
+        .time-range-selector {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 20px;
+        }
+        
+        .time-range-btn {
+            padding: 8px 16px;
+            background: white;
+            border: 2px solid #ddd;
+            border-radius: 20px;
+            cursor: pointer;
+            font-size: 13px;
+            transition: all 0.3s;
+        }
+        
+        .time-range-btn:hover {
+            border-color: #667eea;
+        }
+        
+        .time-range-btn.active {
+            background: #667eea;
+            border-color: #667eea;
+            color: white;
+        }
+        
+        .no-data {
+            text-align: center;
+            padding: 60px;
+            color: #888;
+        }
+        
+        .no-data-icon {
+            font-size: 48px;
+            margin-bottom: 15px;
+        }
+        
+        .error-message {
+            background: #ffebee;
+            color: #c62828;
+            padding: 15px;
+            border-radius: 8px;
+            margin-bottom: 20px;
+        }
+        
+        .two-column {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 20px;
+        }
+        
+        @media (max-width: 768px) {
+            .two-column {
+                grid-template-columns: 1fr;
+            }
+            
+            .stats-grid {
+                grid-template-columns: 1fr 1fr;
+            }
+            
+            .nav-tabs {
+                overflow-x: auto;
+                padding-bottom: 10px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1>💬 微信聊天记录分析系统</h1>
+            <p>上传 chat_data.csv，一键分析聊天记录，生成词云、情感分析、统计图表</p>
+        </header>
+        
+        <div class="upload-section">
+            <div class="upload-area" id="uploadArea">
+                <div class="upload-icon">📁</div>
+                <p>点击或拖拽 CSV 文件到此处上传</p>
+                <p style="font-size: 12px; color: #888; margin-top: 8px;">支持格式：chat_data.csv</p>
+            </div>
+            <input type="file" id="fileInput" accept=".csv">
+            <div class="file-info" id="fileInfo">
+                <span class="success-icon">✅</span>
+                <span id="fileStatus">文件已上传，准备分析</span>
+            </div>
+        </div>
+        
+        <div class="nav-tabs" id="navTabs" style="display: none;">
+            <button class="nav-tab active" data-tab="dashboard">📊 消息统计仪表盘</button>
+            <button class="nav-tab" data-tab="wordcloud">☁️ 词云分析</button>
+            <button class="nav-tab" data-tab="sentiment">💕 情感得分分析</button>
+            <button class="nav-tab" data-tab="emotion">🔥 情绪分类热力图</button>
+            <button class="nav-tab" data-tab="keyword">🔍 关键词搜索</button>
+            <button class="nav-tab" data-tab="activity">📅 活跃度热力图</button>
+            <button class="nav-tab" data-tab="statistics">📈 其他统计</button>
+        </div>
+        
+        <div id="tabContents">
+            <div class="tab-content active" id="tab-dashboard">
+                <div class="stats-grid" id="overviewStats"></div>
+                <div class="time-range-selector">
+                    <button class="time-range-btn active" data-range="daily">按天统计</button>
+                    <button class="time-range-btn" data-range="weekly">按周统计</button>
+                    <button class="time-range-btn" data-range="monthly">按月统计</button>
+                </div>
+                <div class="chart-container">
+                    <div class="chart-title">消息数量统计</div>
+                    <div class="chart-wrapper"><canvas id="messageCountChart"></canvas></div>
+                </div>
+                <div class="two-column">
+                    <div class="chart-container">
+                        <div class="chart-title">发送/接收占比</div>
+                        <div class="chart-wrapper"><canvas id="sendReceivePieChart"></canvas></div>
+                    </div>
+                    <div class="chart-container">
+                        <div class="chart-title">消息长度统计</div>
+                        <div class="chart-wrapper"><canvas id="lengthStatsChart"></canvas></div>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="tab-content" id="tab-wordcloud">
+                <div class="chart-container">
+                    <div class="chart-title">词云图</div>
+                    <div class="wordcloud-tabs">
+                        <button class="wordcloud-tab active" data-type="all">全部消息</button>
+                        <button class="wordcloud-tab" data-type="send">我发的</button>
+                        <button class="wordcloud-tab" data-type="receive">他发的</button>
+                    </div>
+                    <div class="wordcloud-container" id="wordcloudContainer"></div>
+                </div>
+                <div class="chart-container">
+                    <div class="chart-title">高频词 TOP 30</div>
+                    <div class="chart-wrapper"><canvas id="wordFrequencyChart"></canvas></div>
+                </div>
+            </div>
+            
+            <div class="tab-content" id="tab-sentiment">
+                <div class="stats-grid" id="sentimentStats"></div>
+                <div class="chart-container">
+                    <div class="chart-title">情感得分随时间变化趋势</div>
+                    <div class="chart-wrapper"><canvas id="sentimentTrendChart"></canvas></div>
+                </div>
+                <div class="two-column">
+                    <div class="chart-container">
+                        <div class="chart-title">情感得分分布</div>
+                        <div class="chart-wrapper"><canvas id="sentimentDistChart"></canvas></div>
+                    </div>
+                    <div class="chart-container">
+                        <div class="chart-title">发送/接收情感对比</div>
+                        <div class="chart-wrapper"><canvas id="sentimentCompareChart"></canvas></div>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="tab-content" id="tab-emotion">
+                <div class="chart-container">
+                    <div class="chart-title">情绪分类热力图</div>
+                    <div class="emotion-legend" id="emotionLegend"></div>
+                    <div id="emotionHeatmapContainer"></div>
+                </div>
+                <div class="pie-charts-container">
+                    <div class="chart-container">
+                        <div class="chart-title">情绪分类分布</div>
+                        <div class="chart-wrapper"><canvas id="emotionPieChart"></canvas></div>
+                    </div>
+                    <div class="chart-container">
+                        <div class="chart-title">情感极性分布</div>
+                        <div class="chart-wrapper"><canvas id="polarityPieChart"></canvas></div>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="tab-content" id="tab-keyword">
+                <div class="chart-container">
+                    <div class="chart-title">关键词搜索</div>
+                    <div class="keyword-search">
+                        <input type="text" id="keywordInput" placeholder="输入关键词搜索...">
+                        <button id="searchBtn">搜索</button>
+                    </div>
+                    <div id="keywordResults"></div>
+                </div>
+                <div class="two-column">
+                    <div class="chart-container">
+                        <div class="chart-title">关键词时间分布</div>
+                        <div class="chart-wrapper"><canvas id="keywordTimeChart"></canvas></div>
+                    </div>
+                    <div class="chart-container">
+                        <div class="chart-title">关键词时段分布</div>
+                        <div class="chart-wrapper"><canvas id="keywordHourChart"></canvas></div>
+                    </div>
+                </div>
+                <div class="chart-container">
+                    <div class="chart-title">热词 TOP 排行</div>
+                    <div style="max-height: 500px; overflow-y: auto;">
+                        <table class="hot-words-table">
+                            <thead>
+                                <tr>
+                                    <th>排名</th>
+                                    <th>热词</th>
+                                    <th>出现次数</th>
+                                    <th>占比</th>
+                                </tr>
+                            </thead>
+                            <tbody id="hotWordsTable"></tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="tab-content" id="tab-activity">
+                <div class="stats-grid" id="activityStats"></div>
+                <div class="chart-container">
+                    <div class="chart-title">24小时 × 7天 活跃度热力图</div>
+                    <div id="activityHeatmapContainer"></div>
+                </div>
+                <div class="two-column">
+                    <div class="chart-container">
+                        <div class="chart-title">每周活跃度分布</div>
+                        <div class="chart-wrapper"><canvas id="weekdayChart"></canvas></div>
+                    </div>
+                    <div class="chart-container">
+                        <div class="chart-title">每小时活跃度分布</div>
+                        <div class="chart-wrapper"><canvas id="hourlyChart"></canvas></div>
+                    </div>
+                </div>
+                <div class="chart-container">
+                    <div class="chart-title">时段分析</div>
+                    <div class="chart-wrapper"><canvas id="timePeriodChart"></canvas></div>
+                </div>
+            </div>
+            
+            <div class="tab-content" id="tab-statistics">
+                <div class="chart-container">
+                    <div class="chart-title">消息长度均值随时间变化</div>
+                    <div class="chart-wrapper"><canvas id="textLengthChart"></canvas></div>
+                </div>
+                <div class="chart-container">
+                    <div class="chart-title">基础统计数据</div>
+                    <div id="basicStatsContainer"></div>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <script>
+        const API_BASE = window.location.origin;
+        let currentData = null;
+        let charts = {};
+        let hotWordsData = null;
+        
+        const uploadArea = document.getElementById('uploadArea');
+        const fileInput = document.getElementById('fileInput');
+        const fileInfo = document.getElementById('fileInfo');
+        const fileStatus = document.getElementById('fileStatus');
+        const navTabs = document.getElementById('navTabs');
+        
+        uploadArea.addEventListener('click', () => fileInput.click());
+        
+        uploadArea.addEventListener('dragover', (e) => {
+            e.preventDefault();
+            uploadArea.classList.add('dragover');
+        });
+        
+        uploadArea.addEventListener('dragleave', () => {
+            uploadArea.classList.remove('dragover');
+        });
+        
+        uploadArea.addEventListener('drop', (e) => {
+            e.preventDefault();
+            uploadArea.classList.remove('dragover');
+            const files = e.dataTransfer.files;
+            if (files.length > 0) {
+                handleFileUpload(files[0]);
+            }
+        });
+        
+        fileInput.addEventListener('change', (e) => {
+            if (e.target.files.length > 0) {
+                handleFileUpload(e.target.files[0]);
+            }
+        });
+        
+        async function handleFileUpload(file) {
+            if (!file.name.endsWith('.csv')) {
+                alert('请上传 CSV 文件');
+                return;
+            }
+            
+            const formData = new FormData();
+            formData.append('file', file);
+            
+            uploadArea.innerHTML = `
+                <div class="loading">
+                    <div class="loading-spinner"></div>
+                    <p>正在上传和解析数据...</p>
+                </div>
+            `;
+            
+            try {
+                const response = await fetch(`${API_BASE}/api/upload`, {
+                    method: 'POST',
+                    body: formData
+                });
+                
+                const result = await response.json();
+                
+                if (result.success) {
+                    currentData = result.data;
+                    fileInfo.classList.add('show');
+                    fileStatus.textContent = `${result.data.filename} - 共 ${result.data.row_count} 条消息`;
+                    navTabs.style.display = 'flex';
+                    uploadArea.innerHTML = `
+                        <div class="upload-icon">✅</div>
+                        <p style="color: #4caf50; font-weight: 500;">数据加载成功！</p>
+                        <p style="font-size: 12px; color: #888; margin-top: 8px;">点击下方标签页开始分析</p>
+                    `;
+                    
+                    loadAllData();
+                } else {
+                    throw new Error(result.message);
+                }
+            } catch (error) {
+                uploadArea.innerHTML = `
+                    <div class="upload-icon">❌</div>
+                    <p style="color: #c62828;">上传失败: ${error.message}</p>
+                    <p style="font-size: 12px; color: #888; margin-top: 8px;">请重新上传</p>
+                `;
+            }
+        }
+        
+        document.querySelectorAll('.nav-tab').forEach(tab => {
+            tab.addEventListener('click', () => {
+                document.querySelectorAll('.nav-tab').forEach(t => t.classList.remove('active'));
+                tab.classList.add('active');
+                
+                const tabName = tab.dataset.tab;
+                document.querySelectorAll('.tab-content').forEach(c => c.classList.remove('active'));
+                document.getElementById(`tab-${tabName}`).classList.add('active');
+                
+                switch (tabName) {
+                    case 'dashboard':
+                        loadDashboardData();
+                        break;
+                    case 'wordcloud':
+                        loadWordcloudData();
+                        break;
+                    case 'sentiment':
+                        loadSentimentData();
+                        break;
+                    case 'emotion':
+                        loadEmotionData();
+                        break;
+                    case 'keyword':
+                        loadKeywordData();
+                        break;
+                    case 'activity':
+                        loadActivityData();
+                        break;
+                    case 'statistics':
+                        loadStatisticsData();
+                        break;
+                }
+            });
+        });
+        
+        document.querySelectorAll('.wordcloud-tab').forEach(tab => {
+            tab.addEventListener('click', () => {
+                document.querySelectorAll('.wordcloud-tab').forEach(t => t.classList.remove('active'));
+                tab.classList.add('active');
+                loadWordcloudByType(tab.dataset.type);
+            });
+        });
+        
+        document.querySelectorAll('.time-range-btn').forEach(btn => {
+            btn.addEventListener('click', () => {
+                document.querySelectorAll('.time-range-btn').forEach(b => b.classList.remove('active'));
+                btn.classList.add('active');
+                loadMessageCountChart(btn.dataset.range);
+            });
+        });
+        
+        document.getElementById('searchBtn').addEventListener('click', () => {
+            searchKeyword();
+        });
+        
+        document.getElementById('keywordInput').addEventListener('keypress', (e) => {
+            if (e.key === 'Enter') {
+                searchKeyword();
+            }
+        });
+        
+        async function loadAllData() {
+            loadDashboardData();
+            loadWordcloudData();
+            loadSentimentData();
+            loadEmotionData();
+            loadKeywordData();
+            loadActivityData();
+            loadStatisticsData();
+        }
+        
+        async function loadDashboardData() {
+            try {
+                const [overviewRes, dailyRes, weeklyRes, monthlyRes] = await Promise.all([
+                    fetch(`${API_BASE}/api/message-stats/overview`),
+                    fetch(`${API_BASE}/api/message-stats/daily`),
+                    fetch(`${API_BASE}/api/message-stats/weekly`),
+                    fetch(`${API_BASE}/api/message-stats/monthly`)
+                ]);
+                
+                const overview = await overviewRes.json();
+                const daily = await dailyRes.json();
+                const weekly = await weeklyRes.json();
+                const monthly = await monthlyRes.json();
+                
+                if (overview.success) {
+                    renderOverviewStats(overview.data);
+                }
+                
+                charts.messageDaily = daily;
+                charts.messageWeekly = weekly;
+                charts.messageMonthly = monthly;
+                
+                loadMessageCountChart('daily');
+                renderSendReceivePie(overview.data);
+                
+            } catch (error) {
+                console.error('加载仪表盘数据失败:', error);
+            }
+        }
+        
+        function renderOverviewStats(data) {
+            const statsHtml = `
+                <div class="stat-card">
+                    <div class="label">总消息数</div>
+                    <div class="value">${data.total_messages.toLocaleString()}</div>
+                    <div class="trend">📅 ${data.date_range_start} ~ ${data.date_range_end}</div>
+                </div>
+                <div class="stat-card">
+                    <div class="label">我发送的</div>
+                    <div class="value">${data.send_count.toLocaleString()}</div>
+                    <div class="trend">占比 ${data.send_percentage}%</div>
+                </div>
+                <div class="stat-card">
+                    <div class="label">对方发送的</div>
+                    <div class="value">${data.receive_count.toLocaleString()}</div>
+                    <div class="trend">占比 ${data.receive_percentage}%</div>
+                </div>
+                <div class="stat-card">
+                    <div class="label">日均消息</div>
+                    <div class="value">${data.avg_messages_per_day}</div>
+                    <div class="trend">共 ${data.total_days} 天</div>
+                </div>
+                <div class="stat-card">
+                    <div class="label">平均消息长度</div>
+                    <div class="value">${data.avg_message_length} 字</div>
+                    <div class="trend">每条消息平均字数</div>
+                </div>
+            `;
+            document.getElementById('overviewStats').innerHTML = statsHtml;
+        }
+        
+        function loadMessageCountChart(range) {
+            let data;
+            let labelKey;
+            
+            switch (range) {
+                case 'daily':
+                    data = charts.messageDaily?.data || {};
+                    labelKey = 'date';
+                    break;
+                case 'weekly':
+                    data = charts.messageWeekly?.data || {};
+                    labelKey = 'week';
+                    break;
+                case 'monthly':
+                    data = charts.messageMonthly?.data || {};
+                    labelKey = 'month';
+                    break;
+            }
+            
+            const chartData = data.data || [];
+            
+            if (chartData.length === 0) {
+                document.getElementById('messageCountChart').parentElement.innerHTML = `
+                    <div class="no-data">
+                        <div class="no-data-icon">📊</div>
+                        <p>暂无统计数据</p>
+                    </div>
+                `;
+                return;
+            }
+            
+            const ctx = document.getElementById('messageCountChart').getContext('2d');
+            
+            if (charts.messageCountChart) {
+                charts.messageCountChart.destroy();
+            }
+            
+            charts.messageCountChart = new Chart(ctx, {
+                type: 'line',
+                data: {
+                    labels: chartData.map(d => d[labelKey]),
+                    datasets: [
+                        {
+                            label: '总消息数',
+                            data: chartData.map(d => d.total),
+                            borderColor: '#667eea',
+                            backgroundColor: 'rgba(102, 126, 234, 0.1)',
+                            fill: true,
+                            tension: 0.4
+                        },
+                        {
+                            label: '我发的',
+                            data: chartData.map(d => d.send_count),
+                            borderColor: '#4caf50',
+                            backgroundColor: 'transparent',
+                            tension: 0.4,
+                            borderDash: [5, 5]
+                        },
+                        {
+                            label: '他发的',
+                            data: chartData.map(d => d.receive_count),
+                            borderColor: '#ff9800',
+                            backgroundColor: 'transparent',
+                            tension: 0.4,
+                            borderDash: [5, 5]
+                        }
+                    ]
+                },
+                options: {
+                    responsive: true,
+                    plugins: {
+                        legend: {
+                            position: 'top'
+                        }
+                    },
+                    scales: {
+                        y: {
+                            beginAtZero: true
+                        }
+                    }
+                }
+            });
+        }
+        
+        function renderSendReceivePie(data) {
+            const ctx = document.getElementById('sendReceivePieChart').getContext('2d');
+            
+            if (charts.sendReceivePieChart) {
+                charts.sendReceivePieChart.destroy();
+            }
+            
+            charts.sendReceivePieChart = new Chart(ctx, {
+                type: 'doughnut',
+                data: {
+                    labels: ['我发送的', '对方发送的'],
+                    datasets: [{
+                        data: [data.send_count, data.receive_count],
+                        backgroundColor: ['#4caf50', '#ff9800'],
+                        borderWidth: 0
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    plugins: {
+                        legend: {
+                            position: 'bottom'
+                        }
+                    }
+                }
+            });
+        }
+        
+        async function loadWordcloudData() {
+            loadWordcloudByType('all');
+        }
+        
+        async function loadWordcloudByType(type) {
+            let isSend = null;
+            if (type === 'send') isSend = 1;
+            if (type === 'receive') isSend = 0;
+            
+            const url = isSend !== null 
+                ? `${API_BASE}/api/wordcloud?is_send=${isSend}` 
+                : `${API_BASE}/api/wordcloud`;
+            
+            try {
+                const response = await fetch(url);
+                const result = await response.json();
+                
+                if (result.success) {
+                    const container = document.getElementById('wordcloudContainer');
+                    
+                    if (result.data.wordcloud_base64) {
+                        container.innerHTML = `
+                            <img src="data:image/png;base64,${result.data.wordcloud_base64}" alt="词云图">
+                        `;
+                    } else {
+                        container.innerHTML = `
+                            <div class="no-data">
+                                <div class="no-data-icon">☁️</div>
+                                <p>暂无词云数据</p>
+                            </div>
+                        `;
+                    }
+                    
+                    renderWordFrequencyChart(result.data.word_frequency);
+                }
+            } catch (error) {
+                console.error('加载词云数据失败:', error);
+            }
+        }
+        
+        function renderWordFrequencyChart(wordFreq) {
+            if (!wordFreq || wordFreq.length === 0) return;
+            
+            const ctx = document.getElementById('wordFrequencyChart').getContext('2d');
+            
+            if (charts.wordFrequencyChart) {
+                charts.wordFrequencyChart.destroy();
+            }
+            
+            const top15 = wordFreq.slice(0, 15).reverse();
+            
+            charts.wordFrequencyChart = new Chart(ctx, {
+                type: 'bar',
+                data: {
+                    labels: top15.map(d => d.word),
+                    datasets: [{
+                        label: '出现次数',
+                        data: top15.map(d => d.count),
+                        backgroundColor: 'rgba(102, 126, 234, 0.8)',
+                        borderColor: '#667eea',
+                        borderWidth: 1
+                    }]
+                },
+                options: {
+                    indexAxis: 'y',
+                    responsive: true,
+                    plugins: {
+                        legend: {
+                            display: false
+                        }
+                    },
+                    scales: {
+                        x: {
+                            beginAtZero: true
+                        }
+                    }
+                }
+            });
+        }
+        
+        async function loadSentimentData() {
+            try {
+                const response = await fetch(`${API_BASE}/api/sentiment/snownlp`);
+                const result = await response.json();
+                
+                if (result.success) {
+                    renderSentimentStats(result.data.distribution);
+                    renderSentimentTrendChart(result.data.trend);
+                    renderSentimentDistChart(result.data.distribution);
+                    renderSentimentCompareChart(result.data.distribution);
+                }
+            } catch (error) {
+                console.error('加载情感分析数据失败:', error);
+            }
+        }
+        
+        function renderSentimentStats(distribution) {
+            const statsHtml = `
+                <div class="stat-card">
+                    <div class="label">整体情感得分</div>
+                    <div class="value">${distribution.average_score.toFixed(3)}</div>
+                    <div class="trend">越接近1越正面</div>
+                </div>
+                <div class="stat-card">
+                    <div class="label">我发送的情感</div>
+                    <div class="value">${distribution.send_average.toFixed(3)}</div>
+                    <div class="trend">我的情感倾向</div>
+                </div>
+                <div class="stat-card">
+                    <div class="label">对方发送的情感</div>
+                    <div class="value">${distribution.receive_average.toFixed(3)}</div>
+                    <div class="trend">对方情感倾向</div>
+                </div>
+            `;
+            document.getElementById('sentimentStats').innerHTML = statsHtml;
+        }
+        
+        function renderSentimentTrendChart(trend) {
+            if (!trend || !trend.data) return;
+            
+            const ctx = document.getElementById('sentimentTrendChart').getContext('2d');
+            
+            if (charts.sentimentTrendChart) {
+                charts.sentimentTrendChart.destroy();
+            }
+            
+            const sendData = trend.data.filter(d => d.is_send === 'send');
+            const receiveData = trend.data.filter(d => d.is_send === 'receive');
+            
+            const allLabels = [...new Set(trend.data.map(d => d.时间))].sort();
+            
+            charts.sentimentTrendChart = new Chart(ctx, {
+                type: 'line',
+                data: {
+                    labels: allLabels,
+                    datasets: [
+                        {
+                            label: '我发送的',
+                            data: allLabels.map(label => {
+                                const item = sendData.find(d => d.时间 === label);
+                                return item ? item.情感得分均值 : null;
+                            }),
+                            borderColor: '#4caf50',
+                            backgroundColor: 'rgba(76, 175, 80, 0.1)',
+                            fill: false,
+                            tension: 0.4
+                        },
+                        {
+                            label: '对方发送的',
+                            data: allLabels.map(label => {
+                                const item = receiveData.find(d => d.时间 === label);
+                                return item ? item.情感得分均值 : null;
+                            }),
+                            borderColor: '#ff9800',
+                            backgroundColor: 'rgba(255, 152, 0, 0.1)',
+                            fill: false,
+                            tension: 0.4
+                        }
+                    ]
+                },
+                options: {
+                    responsive: true,
+                    plugins: {
+                        legend: {
+                            position: 'top'
+                        }
+                    },
+                    scales: {
+                        y: {
+                            min: 0,
+                            max: 1
+                        }
+                    }
+                }
+            });
+        }
+        
+        function renderSentimentDistChart(distribution) {
+            const ctx = document.getElementById('sentimentDistChart').getContext('2d');
+            
+            if (charts.sentimentDistChart) {
+                charts.sentimentDistChart.destroy();
+            }
+            
+            const dist = distribution.distribution;
+            const labels = Object.keys(dist);
+            const values = Object.values(dist);
+            
+            charts.sentimentDistChart = new Chart(ctx, {
+                type: 'bar',
+                data: {
+                    labels: labels,
+                    datasets: [{
+                        label: '消息数量',
+                        data: values,
+                        backgroundColor: [
+                            '#ef5350',
+                            '#ff9800',
+                            '#9e9e9e',
+                            '#66bb6a',
+                            '#43a047'
+                        ]
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    plugins: {
+                        legend: {
+                            display: false
+                        }
+                    }
+                }
+            });
+        }
+        
+        function renderSentimentCompareChart(distribution) {
+            const ctx = document.getElementById('sentimentCompareChart').getContext('2d');
+            
+            if (charts.sentimentCompareChart) {
+                charts.sentimentCompareChart.destroy();
+            }
+            
+            charts.sentimentCompareChart = new Chart(ctx, {
+                type: 'bar',
+                data: {
+                    labels: ['情感得分'],
+                    datasets: [
+                        {
+                            label: '我发送的',
+                            data: [distribution.send_average],
+                            backgroundColor: '#4caf50'
+                        },
+                        {
+                            label: '对方发送的',
+                            data: [distribution.receive_average],
+                            backgroundColor: '#ff9800'
+                        }
+                    ]
+                },
+                options: {
+                    responsive: true,
+                    plugins: {
+                        legend: {
+                            position: 'top'
+                        }
+                    },
+                    scales: {
+                        y: {
+                            min: 0,
+                            max: 1
+                        }
+                    }
+                }
+            });
+        }
+        
+        async function loadEmotionData() {
+            try {
+                const response = await fetch(`${API_BASE}/api/sentiment/dict`);
+                const result = await response.json();
+                
+                if (result.success) {
+                    renderEmotionHeatmap(result.data);
+                    renderEmotionPieCharts(result.data.overall_distribution);
+                }
+            } catch (error) {
+                console.error('加载情绪分类数据失败:', error);
+            }
+        }
+        
+        function renderEmotionHeatmap(data) {
+            const emotionNames = data.emotion_names;
+            const timePeriods = data.time_periods;
+            const heatmapData = data.heatmap_data;
+            
+            const colors = [
+                '#fff3e0', '#ffe0b2', '#ffcc80', '#ffb74d',
+                '#ffa726', '#ff9800', '#fb8c00', '#f57c00'
+            ];
+            
+            let maxCount = 1;
+            heatmapData.forEach(d => {
+                if (d.count > maxCount) maxCount = d.count;
+            });
+            
+            let legendHtml = '';
+            Object.keys(emotionNames).forEach(emotion => {
+                const colorIndex = Math.floor(Math.random() * colors.length);
+                legendHtml += `
+                    <div class="emotion-legend-item">
+                        <div class="emotion-color" style="background: ${colors[colorIndex]}"></div>
+                        <span>${emotionNames[emotion]}</span>
+                    </div>
+                `;
+            });
+            document.getElementById('emotionLegend').innerHTML = legendHtml;
+            
+            let heatmapHtml = '<div style="overflow-x: auto;">';
+            
+            heatmapHtml += '<div class="heatmap-header">';
+            timePeriods.forEach(time => {
+                heatmapHtml += `<div class="heatmap-header-cell">${time}</div>`;
+            });
+            heatmapHtml += '</div>';
+            
+            data.emotions.forEach(emotion => {
+                heatmapHtml += '<div class="heatmap-row">';
+                heatmapHtml += `<div class="heatmap-label">${emotionNames[emotion]}</div>`;
+                
+                timePeriods.forEach(time => {
+                    const item = heatmapData.find(d => d.emotion === emotion && d.time === time);
+                    const count = item ? item.count : 0;
+                    
+                    const colorIndex = Math.min(Math.floor(count / maxCount * colors.length), colors.length - 1);
+                    const bgColor = count > 0 ? colors[colorIndex] : '#f5f5f5';
+                    
+                    heatmapHtml += `
+                        <div class="heatmap-cell" 
+                             style="background: ${bgColor};"
+                             data-tooltip="${emotionNames[emotion]} - ${time}: ${count}条">
+                        </div>
+                    `;
+                });
+                
+                heatmapHtml += '</div>';
+            });
+            
+            heatmapHtml += '</div>';
+            document.getElementById('emotionHeatmapContainer').innerHTML = heatmapHtml;
+        }
+        
+        function renderEmotionPieCharts(distribution) {
+            const emotionCtx = document.getElementById('emotionPieChart').getContext('2d');
+            const polarityCtx = document.getElementById('polarityPieChart').getContext('2d');
+            
+            if (charts.emotionPieChart) {
+                charts.emotionPieChart.destroy();
+            }
+            if (charts.polarityPieChart) {
+                charts.polarityPieChart.destroy();
+            }
+            
+            const emotionDist = distribution.emotion_distribution;
+            charts.emotionPieChart = new Chart(emotionCtx, {
+                type: 'pie',
+                data: {
+                    labels: Object.keys(emotionDist),
+                    datasets: [{
+                        data: Object.values(emotionDist),
+                        backgroundColor: [
+                            '#667eea', '#4caf50', '#ff9800', '#ef5350',
+                            '#9c27b0', '#00bcd4', '#8bc34a'
+                        ]
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    plugins: {
+                        legend: {
+                            position: 'right'
+                        }
+                    }
+                }
+            });
+            
+            const polarityDist = distribution.polarity_distribution;
+            charts.polarityPieChart = new Chart(polarityCtx, {
+                type: 'pie',
+                data: {
+                    labels: Object.keys(polarityDist),
+                    datasets: [{
+                        data: Object.values(polarityDist),
+                        backgroundColor: ['#4caf50', '#9e9e9e', '#ef5350']
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    plugins: {
+                        legend: {
+                            position: 'right'
+                        }
+                    }
+                }
+            });
+        }
+        
+        async function loadKeywordData() {
+            try {
+                const response = await fetch(`${API_BASE}/api/keyword/hot-words?top_n=100`);
+                const result = await response.json();
+                
+                if (result.success) {
+                    hotWordsData = result.data.hot_words;
+                    renderHotWordsTable(result.data.hot_words);
+                }
+            } catch (error) {
+                console.error('加载热词数据失败:', error);
+            }
+        }
+        
+        async function searchKeyword() {
+            const keyword = document.getElementById('keywordInput').value.trim();
+            if (!keyword) return;
+            
+            const resultsContainer = document.getElementById('keywordResults');
+            resultsContainer.innerHTML = `
+                <div class="loading">
+                    <div class="loading-spinner"></div>
+                    <p>正在搜索...</p>
+                </div>
+            `;
+            
+            try {
+                const [searchRes, freqRes, timeRes] = await Promise.all([
+                    fetch(`${API_BASE}/api/keyword/search?keyword=${encodeURIComponent(keyword)}&context_window=2`),
+                    fetch(`${API_BASE}/api/keyword/frequency?keyword=${encodeURIComponent(keyword)}`),
+                    fetch(`${API_BASE}/api/keyword/time-distribution?keyword=${encodeURIComponent(keyword)}`)
+                ]);
+                
+                const search = await searchRes.json();
+                const freq = await freqRes.json();
+                const time = await timeRes.json();
+                
+                if (search.success) {
+                    renderKeywordResults(search.data, keyword);
+                }
+                
+                if (time.success && time.data) {
+                    renderKeywordTimeChart(time.data, keyword);
+                }
+            } catch (error) {
+                resultsContainer.innerHTML = `
+                    <div class="error-message">搜索失败: ${error.message}</div>
+                `;
+            }
+        }
+        
+        function renderKeywordResults(data, keyword) {
+            const container = document.getElementById('keywordResults');
+            
+            if (data.total_matches === 0) {
+                container.innerHTML = `
+                    <div class="no-data">
+                        <div class="no-data-icon">🔍</div>
+                        <p>未找到包含 "${keyword}" 的消息</p>
+                    </div>
+                `;
+                return;
+            }
+            
+            const regex = new RegExp(`(${keyword})`, 'gi');
+            
+            let html = `<p style="margin-bottom: 15px; color: #666;">
+                找到 <strong>${data.total_matches}</strong> 条包含 "${keyword}" 的消息
+            </p>`;
+            
+            html += '<div class="keyword-results">';
+            data.matches.forEach(match => {
+                const highlightedContent = match.content.replace(regex, '<span class="highlight">$1</span>');
+                const senderName = match.isSend === 1 ? '我' : '对方';
+                
+                html += `
+                    <div class="keyword-match highlighted">
+                        <div class="message-sender">${senderName} (第${match.index + 1}条消息)</div>
+                        <div class="message-content">${highlightedContent}</div>
+                `;
+                
+                if (match.context && match.context.length > 0) {
+                    html += '<div class="context-messages">';
+                    match.context.forEach(ctx => {
+                        if (ctx.index !== match.index) {
+                            const ctxSender = ctx.isSend === 1 ? '我' : '对方';
+                            const ctxHighlighted = ctx.content.replace(regex, '<span class="highlight">$1</span>');
+                            html += `
+                                <div class="keyword-match">
+                                    <div class="message-sender">${ctxSender}</div>
+                                    <div class="message-content">${ctxHighlighted}</div>
+                                </div>
+                            `;
+                        }
+                    });
+                    html += '</div>';
+                }
+                
+                html += '</div>';
+            });
+            html += '</div>';
+            
+            container.innerHTML = html;
+        }
+        
+        function renderKeywordTimeChart(data, keyword) {
+            if (!data.monthly || data.monthly.length === 0) return;
+            
+            const monthlyCtx = document.getElementById('keywordTimeChart').getContext('2d');
+            const hourlyCtx = document.getElementById('keywordHourChart').getContext('2d');
+            
+            if (charts.keywordTimeChart) {
+                charts.keywordTimeChart.destroy();
+            }
+            if (charts.keywordHourChart) {
+                charts.keywordHourChart.destroy();
+            }
+            
+            charts.keywordTimeChart = new Chart(monthlyCtx, {
+                type: 'line',
+                data: {
+                    labels: data.monthly.map(d => d.year_month),
+                    datasets: [{
+                        label: `"${keyword}" 出现次数`,
+                        data: data.monthly.map(d => d.count),
+                        borderColor: '#667eea',
+                        backgroundColor: 'rgba(102, 126, 234, 0.1)',
+                        fill: true,
+                        tension: 0.4
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    plugins: {
+                        legend: {
+                            display: false
+                        }
+                    }
+                }
+            });
+            
+            if (data.hourly && data.hourly.length > 0) {
+                const hourlyData = new Array(24).fill(0);
+                data.hourly.forEach(d => {
+                    hourlyData[d.hour] = d.count;
+                });
+                
+                charts.keywordHourChart = new Chart(hourlyCtx, {
+                    type: 'bar',
+                    data: {
+                        labels: Array.from({length: 24}, (_, i) => `${i}:00`),
+                        datasets: [{
+                            label: `时段分布`,
+                            data: hourlyData,
+                            backgroundColor: 'rgba(102, 126, 234, 0.8)'
+                        }]
+                    },
+                    options: {
+                        responsive: true,
+                        plugins: {
+                            legend: {
+                                display: false
+                            }
+                        }
+                    }
+                });
+            }
+        }
+        
+        function renderHotWordsTable(hotWords) {
+            const tbody = document.getElementById('hotWordsTable');
+            
+            if (hotWords.length === 0) {
+                tbody.innerHTML = '<tr><td colspan="4" style="text-align: center; padding: 40px;">暂无热词数据</td></tr>';
+                return;
+            }
+            
+            const totalCount = hotWords.reduce((sum, item) => sum + item.count, 0);
+            
+            let html = '';
+            hotWords.forEach((item, index) => {
+                const rank = index + 1;
+                let rankClass = 'rank-default';
+                if (rank === 1) rankClass = 'rank-1';
+                else if (rank === 2) rankClass = 'rank-2';
+                else if (rank === 3) rankClass = 'rank-3';
+                
+                const percentage = (item.count / totalCount * 100).toFixed(2);
+                
+                html += `
+                    <tr>
+                        <td><span class="rank-badge ${rankClass}">${rank}</span></td>
+                        <td><strong>${item.word}</strong></td>
+                        <td>${item.count} 次</td>
+                        <td>
+                            <div style="display: flex; align-items: center; gap: 10px;">
+                                <span>${percentage}%</span>
+                                <div style="flex: 1; max-width: 200px;">
+                                    <div class="progress-bar">
+                                        <div class="progress-bar-fill" style="width: ${percentage}%"></div>
+                                    </div>
+                                </div>
+                            </div>
+                        </td>
+                    </tr>
+                `;
+            });
+            
+            tbody.innerHTML = html;
+        }
+        
+        async function loadActivityData() {
+            try {
+                const response = await fetch(`${API_BASE}/api/activity/heatmap`);
+                const result = await response.json();
+                
+                if (result.success) {
+                    renderActivityStats(result.data.heatmap.summary);
+                    renderActivityHeatmap(result.data.heatmap);
+                    renderWeekdayChart(result.data.detailed_stats.weekday_distribution);
+                    renderHourlyChart(result.data.detailed_stats.hour_distribution);
+                    renderTimePeriodChart(result.data.patterns.time_periods);
+                }
+            } catch (error) {
+                console.error('加载活跃度数据失败:', error);
+            }
+        }
+        
+        function renderActivityStats(summary) {
+            const statsHtml = `
+                <div class="stat-card">
+                    <div class="label">最活跃时段</div>
+                    <div class="value">${summary.most_active_weekday} ${summary.most_active_hour}:00</div>
+                    <div class="trend">${summary.most_active_count} 条消息</div>
+                </div>
+                <div class="stat-card">
+                    <div class="label">最活跃星期</div>
+                    <div class="value">${summary.most_active_weekday}</div>
+                    <div class="trend">一周中最活跃的一天</div>
+                </div>
+                <div class="stat-card">
+                    <div class="label">最活跃小时</div>
+                    <div class="value">${summary.most_active_hour}:00</div>
+                    <div class="trend">一天中最活跃的时间</div>
+                </div>
+            `;
+            document.getElementById('activityStats').innerHTML = statsHtml;
+        }
+        
+        function renderActivityHeatmap(data) {
+            const colors = [
+                '#ebedf0', '#c6e48b', '#7bc96f', '#239a3b', '#196127'
+            ];
+            
+            const maxCount = data.max_count || 1;
+            
+            let heatmapHtml = '<div style="overflow-x: auto;">';
+            
+            heatmapHtml += '<div class="heatmap-header">';
+            for (let i = 0; i < 24; i++) {
+                heatmapHtml += `<div class="heatmap-header-cell">${i}:00</div>`;
+            }
+            heatmapHtml += '</div>';
+            
+            data.weekday_names.forEach((weekday, weekdayIdx) => {
+                heatmapHtml += '<div class="heatmap-row">';
+                heatmapHtml += `<div class="heatmap-label">${weekday}</div>`;
+                
+                for (let hourIdx = 0; hourIdx < 24; hourIdx++) {
+                    const item = data.heatmap_data.find(d => d.weekday === weekdayIdx && d.hour === hourIdx);
+                    const count = item ? item.count : 0;
+                    
+                    let colorIndex = 0;
+                    if (count > 0) {
+                        colorIndex = Math.min(Math.floor(count / maxCount * (colors.length - 1)), colors.length - 1) + 1;
+                    }
+                    
+                    heatmapHtml += `
+                        <div class="heatmap-cell" 
+                             style="background: ${colors[colorIndex]};"
+                             data-tooltip="${weekday} ${hourIdx}:00 - ${count}条消息">
+                        </div>
+                    `;
+                }
+                
+                heatmapHtml += '</div>';
+            });
+            
+            heatmapHtml += '</div>';
+            
+            heatmapHtml += `
+                <div style="margin-top: 20px; display: flex; align-items: center; gap: 10px; justify-content: center;">
+                    <span style="font-size: 12px; color: #888;">少</span>
+                    ${colors.map(c => `<div style="width: 20px; height: 20px; background: ${c}; border-radius: 4px;"></div>`).join('')}
+                    <span style="font-size: 12px; color: #888;">多</span>
+                </div>
+            `;
+            
+            document.getElementById('activityHeatmapContainer').innerHTML = heatmapHtml;
+        }
+        
+        function renderWeekdayChart(weekdayDist) {
+            const ctx = document.getElementById('weekdayChart').getContext('2d');
+            
+            if (charts.weekdayChart) {
+                charts.weekdayChart.destroy();
+            }
+            
+            weekdayDist.sort((a, b) => a.weekday - b.weekday);
+            
+            charts.weekdayChart = new Chart(ctx, {
+                type: 'bar',
+                data: {
+                    labels: weekdayDist.map(d => d.weekday_name),
+                    datasets: [{
+                        label: '消息数量',
+                        data: weekdayDist.map(d => d.count),
+                        backgroundColor: 'rgba(102, 126, 234, 0.8)'
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    plugins: {
+                        legend: {
+                            display: false
+                        }
+                    }
+                }
+            });
+        }
+        
+        function renderHourlyChart(hourlyDist) {
+            const ctx = document.getElementById('hourlyChart').getContext('2d');
+            
+            if (charts.hourlyChart) {
+                charts.hourlyChart.destroy();
+            }
+            
+            const hourlyData = new Array(24).fill(0);
+            hourlyDist.forEach(d => {
+                hourlyData[d.hour] = d.count;
+            });
+            
+            charts.hourlyChart = new Chart(ctx, {
+                type: 'line',
+                data: {
+                    labels: Array.from({length: 24}, (_, i) => `${i}:00`),
+                    datasets: [{
+                        label: '消息数量',
+                        data: hourlyData,
+                        borderColor: '#667eea',
+                        backgroundColor: 'rgba(102, 126, 234, 0.1)',
+                        fill: true,
+                        tension: 0.4
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    plugins: {
+                        legend: {
+                            display: false
+                        }
+                    }
+                }
+            });
+        }
+        
+        function renderTimePeriodChart(timePeriods) {
+            const ctx = document.getElementById('timePeriodChart').getContext('2d');
+            
+            if (charts.timePeriodChart) {
+                charts.timePeriodChart.destroy();
+            }
+            
+            charts.timePeriodChart = new Chart(ctx, {
+                type: 'doughnut',
+                data: {
+                    labels: timePeriods.map(d => d.time_period),
+                    datasets: [{
+                        data: timePeriods.map(d => d.count),
+                        backgroundColor: ['#ffcc80', '#81c784', '#64b5f6', '#ba68c8']
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    plugins: {
+                        legend: {
+                            position: 'right'
+                        }
+                    }
+                }
+            });
+        }
+        
+        async function loadStatisticsData() {
+            try {
+                const response = await fetch(`${API_BASE}/api/statistics`);
+                const result = await response.json();
+                
+                if (result.success) {
+                    renderTextLengthChart(result.data.text_length_stats);
+                    renderBasicStats(result.data.basic_stats);
+                }
+            } catch (error) {
+                console.error('加载统计数据失败:', error);
+            }
+        }
+        
+        function renderTextLengthChart(textLengthStats) {
+            if (!textLengthStats || !textLengthStats.data) return;
+            
+            const ctx = document.getElementById('textLengthChart').getContext('2d');
+            
+            if (charts.textLengthChart) {
+                charts.textLengthChart.destroy();
+            }
+            
+            const sendData = textLengthStats.data.filter(d => d.is_send === 'send');
+            const receiveData = textLengthStats.data.filter(d => d.is_send === 'receive');
+            
+            const allLabels = [...new Set(textLengthStats.data.map(d => d.时间))].sort();
+            
+            charts.textLengthChart = new Chart(ctx, {
+                type: 'line',
+                data: {
+                    labels: allLabels,
+                    datasets: [
+                        {
+                            label: '我发送的',
+                            data: allLabels.map(label => {
+                                const item = sendData.find(d => d.时间 === label);
+                                return item ? item.消息长度均值 : null;
+                            }),
+                            borderColor: '#4caf50',
+                            backgroundColor: 'rgba(76, 175, 80, 0.1)',
+                            fill: false,
+                            tension: 0.4
+                        },
+                        {
+                            label: '对方发送的',
+                            data: allLabels.map(label => {
+                                const item = receiveData.find(d => d.时间 === label);
+                                return item ? item.消息长度均值 : null;
+                            }),
+                            borderColor: '#ff9800',
+                            backgroundColor: 'rgba(255, 152, 0, 0.1)',
+                            fill: false,
+                            tension: 0.4
+                        }
+                    ]
+                },
+                options: {
+                    responsive: true,
+                    plugins: {
+                        legend: {
+                            position: 'top'
+                        }
+                    }
+                }
+            });
+        }
+        
+        function renderBasicStats(basicStats) {
+            const container = document.getElementById('basicStatsContainer');
+            
+            const html = `
+                <div class="stats-grid">
+                    <div class="stat-card">
+                        <div class="label">总消息数</div>
+                        <div class="value">${basicStats.total_messages.toLocaleString()}</div>
+                    </div>
+                    <div class="stat-card">
+                        <div class="label">我发送的</div>
+                        <div class="value">${basicStats.send_count.toLocaleString()}</div>
+                        <div class="trend">${basicStats.send_percentage}%</div>
+                    </div>
+                    <div class="stat-card">
+                        <div class="label">对方发送的</div>
+                        <div class="value">${basicStats.receive_count.toLocaleString()}</div>
+                        <div class="trend">${basicStats.receive_percentage}%</div>
+                    </div>
+                    <div class="stat-card">
+                        <div class="label">平均消息长度</div>
+                        <div class="value">${basicStats.avg_message_length} 字</div>
+                    </div>
+                    <div class="stat-card">
+                        <div class="label">时间周期数</div>
+                        <div class="value">${basicStats.unique_time_periods}</div>
+                    </div>
+                </div>
+            `;
+            
+            container.innerHTML = html;
+        }
+    </script>
+</body>
+</html>
