@@ -4,3 +4,8 @@ matplotlib
 seaborn
 jieba
 wordcloud
+fastapi
+uvicorn
+python-multipart
+openpyxl
+pydantic
