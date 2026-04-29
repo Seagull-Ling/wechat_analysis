@@ -176,6 +176,18 @@
             box-shadow: 0 2px 10px rgba(0,0,0,0.08);
         }
         
+        .chart-wrapper {
+            position: relative;
+            width: 100%;
+            min-height: 300px;
+            max-height: 400px;
+        }
+        
+        .chart-wrapper canvas {
+            width: 100% !important;
+            height: 100% !important;
+        }
+        
         .chart-title {
             font-size: 16px;
             font-weight: 600;
@@ -571,16 +583,16 @@
                 </div>
                 <div class="chart-container">
                     <div class="chart-title">消息数量统计</div>
-                    <canvas id="messageCountChart"></canvas>
+                    <div class="chart-wrapper"><canvas id="messageCountChart"></canvas></div>
                 </div>
                 <div class="two-column">
                     <div class="chart-container">
                         <div class="chart-title">发送/接收占比</div>
-                        <canvas id="sendReceivePieChart"></canvas>
+                        <div class="chart-wrapper"><canvas id="sendReceivePieChart"></canvas></div>
                     </div>
                     <div class="chart-container">
                         <div class="chart-title">消息长度统计</div>
-                        <canvas id="lengthStatsChart"></canvas>
+                        <div class="chart-wrapper"><canvas id="lengthStatsChart"></canvas></div>
                     </div>
                 </div>
             </div>
@@ -597,7 +609,7 @@
                 </div>
                 <div class="chart-container">
                     <div class="chart-title">高频词 TOP 30</div>
-                    <canvas id="wordFrequencyChart"></canvas>
+                    <div class="chart-wrapper"><canvas id="wordFrequencyChart"></canvas></div>
                 </div>
             </div>
             
@@ -605,16 +617,16 @@
                 <div class="stats-grid" id="sentimentStats"></div>
                 <div class="chart-container">
                     <div class="chart-title">情感得分随时间变化趋势</div>
-                    <canvas id="sentimentTrendChart"></canvas>
+                    <div class="chart-wrapper"><canvas id="sentimentTrendChart"></canvas></div>
                 </div>
                 <div class="two-column">
                     <div class="chart-container">
                         <div class="chart-title">情感得分分布</div>
-                        <canvas id="sentimentDistChart"></canvas>
+                        <div class="chart-wrapper"><canvas id="sentimentDistChart"></canvas></div>
                     </div>
                     <div class="chart-container">
                         <div class="chart-title">发送/接收情感对比</div>
-                        <canvas id="sentimentCompareChart"></canvas>
+                        <div class="chart-wrapper"><canvas id="sentimentCompareChart"></canvas></div>
                     </div>
                 </div>
             </div>
@@ -628,11 +640,11 @@
                 <div class="pie-charts-container">
                     <div class="chart-container">
                         <div class="chart-title">情绪分类分布</div>
-                        <canvas id="emotionPieChart"></canvas>
+                        <div class="chart-wrapper"><canvas id="emotionPieChart"></canvas></div>
                     </div>
                     <div class="chart-container">
                         <div class="chart-title">情感极性分布</div>
-                        <canvas id="polarityPieChart"></canvas>
+                        <div class="chart-wrapper"><canvas id="polarityPieChart"></canvas></div>
                     </div>
                 </div>
             </div>
@@ -649,11 +661,11 @@
                 <div class="two-column">
                     <div class="chart-container">
                         <div class="chart-title">关键词时间分布</div>
-                        <canvas id="keywordTimeChart"></canvas>
+                        <div class="chart-wrapper"><canvas id="keywordTimeChart"></canvas></div>
                     </div>
                     <div class="chart-container">
                         <div class="chart-title">关键词时段分布</div>
-                        <canvas id="keywordHourChart"></canvas>
+                        <div class="chart-wrapper"><canvas id="keywordHourChart"></canvas></div>
                     </div>
                 </div>
                 <div class="chart-container">
@@ -683,23 +695,23 @@
                 <div class="two-column">
                     <div class="chart-container">
                         <div class="chart-title">每周活跃度分布</div>
-                        <canvas id="weekdayChart"></canvas>
+                        <div class="chart-wrapper"><canvas id="weekdayChart"></canvas></div>
                     </div>
                     <div class="chart-container">
                         <div class="chart-title">每小时活跃度分布</div>
-                        <canvas id="hourlyChart"></canvas>
+                        <div class="chart-wrapper"><canvas id="hourlyChart"></canvas></div>
                     </div>
                 </div>
                 <div class="chart-container">
                     <div class="chart-title">时段分析</div>
-                    <canvas id="timePeriodChart"></canvas>
+                    <div class="chart-wrapper"><canvas id="timePeriodChart"></canvas></div>
                 </div>
             </div>
             
             <div class="tab-content" id="tab-statistics">
                 <div class="chart-container">
                     <div class="chart-title">消息长度均值随时间变化</div>
-                    <canvas id="textLengthChart"></canvas>
+                    <div class="chart-wrapper"><canvas id="textLengthChart"></canvas></div>
                 </div>
                 <div class="chart-container">
                     <div class="chart-title">基础统计数据</div>
@@ -997,7 +1009,6 @@
                 },
                 options: {
                     responsive: true,
-                    maintainAspectRatio: false,
                     plugins: {
                         legend: {
                             position: 'top'
@@ -1031,7 +1042,6 @@
                 },
                 options: {
                     responsive: true,
-                    maintainAspectRatio: false,
                     plugins: {
                         legend: {
                             position: 'bottom'
@@ -1107,7 +1117,6 @@
                 options: {
                     indexAxis: 'y',
                     responsive: true,
-                    maintainAspectRatio: false,
                     plugins: {
                         legend: {
                             display: false
@@ -1204,7 +1213,6 @@
                 },
                 options: {
                     responsive: true,
-                    maintainAspectRatio: false,
                     plugins: {
                         legend: {
                             position: 'top'
@@ -1249,7 +1257,6 @@
                 },
                 options: {
                     responsive: true,
-                    maintainAspectRatio: false,
                     plugins: {
                         legend: {
                             display: false
@@ -1285,7 +1292,6 @@
                 },
                 options: {
                     responsive: true,
-                    maintainAspectRatio: false,
                     plugins: {
                         legend: {
                             position: 'top'
@@ -1402,7 +1408,6 @@
                 },
                 options: {
                     responsive: true,
-                    maintainAspectRatio: false,
                     plugins: {
                         legend: {
                             position: 'right'
@@ -1423,7 +1428,6 @@
                 },
                 options: {
                     responsive: true,
-                    maintainAspectRatio: false,
                     plugins: {
                         legend: {
                             position: 'right'
@@ -1566,7 +1570,6 @@
                 },
                 options: {
                     responsive: true,
-                    maintainAspectRatio: false,
                     plugins: {
                         legend: {
                             display: false
@@ -1593,7 +1596,6 @@
                     },
                     options: {
                         responsive: true,
-                        maintainAspectRatio: false,
                         plugins: {
                             legend: {
                                 display: false
@@ -1757,7 +1759,6 @@
                 },
                 options: {
                     responsive: true,
-                    maintainAspectRatio: false,
                     plugins: {
                         legend: {
                             display: false
@@ -1794,7 +1795,6 @@
                 },
                 options: {
                     responsive: true,
-                    maintainAspectRatio: false,
                     plugins: {
                         legend: {
                             display: false
@@ -1822,7 +1822,6 @@
                 },
                 options: {
                     responsive: true,
-                    maintainAspectRatio: false,
                     plugins: {
                         legend: {
                             position: 'right'
@@ -1891,7 +1890,6 @@
                 },
                 options: {
                     responsive: true,
-                    maintainAspectRatio: false,
                     plugins: {
                         legend: {
                             position: 'top'
